@@ -167,14 +167,10 @@ function openMasterReview(data) {
     // Nota libera: vuota, in chat vanno già esito e danno
     document.getElementById('master-review-message').value = '';
 
-    // Armatura: si propone il pezzo dell'area mirata (o quello che ha parato)
-    const armorSelect = document.getElementById('master-review-armor-slot');
-    const pieces = data.armor_pieces || [];
-    armorSelect.innerHTML = '';
-    armorSelect.add(new Option('Nessuna armatura', ''));
-    pieces.forEach(piece => armorSelect.add(new Option(`${piece.name} (${piece.hp}/${piece.max_hp})`, piece.slot)));
-    armorSelect.value = data.armor_slot || '';
-    document.getElementById('master-review-armor-row').style.display = pieces.length ? 'block' : 'none';
+    // Armatura: una riserva unica (somma dei pezzi), ne conta solo il totale
+    const armor = data.armor || { hp: 0, max_hp: 0 };
+    document.getElementById('master-review-armor-pool').textContent = `(${armor.hp}/${armor.max_hp})`;
+    document.getElementById('master-review-armor-row').style.display = armor.max_hp > 0 ? 'block' : 'none';
 
     document.getElementById('master-review-total').disabled = false;
     reviewDamageBeforeMiss = null;

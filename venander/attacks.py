@@ -28,10 +28,9 @@ from venander.compendium import (
 from venander.core import db, socketio
 from venander.equipment import (
     AIM_AREAS,
-    armor_pieces,
+    damage_armor,
     get_equipped_attack_item,
     resolve_attack_damage,
-    set_equipment_current_hp,
 )
 from venander.exchange import build_counter_attack, start_exchange
 from venander.hexes import hex_distance
@@ -536,15 +535,13 @@ def handle_master_publish_combat_result(data):
     # Bonus/malus applicati: restano in memoria per la prossima volta
     save_combat_modifiers(data.get("modifiers"))
 
-    # Danno all'armatura, separato dagli HP: va al pezzo scelto dal Master
+    # Danno all'armatura, separato dagli HP: va alla riserva totale (mai oltre quello che resta)
     armor_hit = None
-    armor_slot = data.get("armor_slot")
-    piece = next((p for p in armor_pieces(defender) if p["slot"] == armor_slot), None)
-    if piece and armor_damage and piece["hp"] > 0:
-        taken = min(armor_damage, piece["hp"])
-        set_equipment_current_hp(defender, armor_slot, piece["hp"] - taken)
-        float_text(defender, f"🛡️ -{taken}", "info")
-        armor_hit = {"name": piece["name"], "damage": taken, "hp": piece["hp"] - taken, "max_hp": piece["max_hp"]}
+    if armor_damage:
+        taken, pool = damage_armor(defender, armor_damage)
+        if taken:
+            float_text(defender, f"🛡️ -{taken}", "info")
+            armor_hit = {"name": "Armatura", "damage": taken, "hp": pool["hp"], "max_hp": pool["max_hp"]}
 
     db.session.commit()
     emit_character_update(defender)

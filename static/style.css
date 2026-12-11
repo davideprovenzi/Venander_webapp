@@ -4513,3 +4513,96 @@ body.player-mode #btn-toggle-notes {
     opacity: 0.4;
     cursor: default;
 }
+
+/* Totale dell'armatura nella revisione del Master */
+.master-review-armor-pool {
+    color: #95a5a6;
+    font-weight: normal;
+}
+
+/* Riparazione dell'armatura: decisione del Master (static/ui/armor_repair.js) */
+.armor-repair-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 11800;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.armor-repair-modal.open {
+    display: flex;
+}
+
+.armor-repair-box {
+    width: min(340px, 92vw);
+    padding: 14px 16px;
+    border: 2px solid #95a5a6;
+    border-radius: 10px;
+    background: #1b232c;
+    color: #ecf0f1;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    font-size: 13px;
+}
+
+.armor-repair-title {
+    margin-bottom: 8px;
+    color: #f4d35e;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.armor-repair-text {
+    margin-bottom: 10px;
+    line-height: 1.45;
+}
+
+.armor-repair-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.armor-repair-points {
+    width: 80px;
+    padding: 5px;
+    border-radius: 4px;
+    border: 1px solid #5d6d7e;
+    background: #0f1419;
+    color: #ecf0f1;
+    font-size: 14px;
+    text-align: center;
+}
+
+.armor-repair-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.armor-repair-actions button {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 5px;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.armor-repair-apply {
+    background: #27ae60;
+}
+
+.armor-repair-cancel {
+    background: #7f8c8d;
+}
+
+.armor-repair-queue {
+    margin-top: 8px;
+    color: #95a5a6;
+    font-size: 11px;
+    text-align: center;
+}

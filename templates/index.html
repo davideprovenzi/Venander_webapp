@@ -129,7 +129,7 @@
             </div>
 
             <!-- Ridistribuisce i danni tra tutti i pezzi (in combattimento: Altra azione) -->
-            <button id="btn-quick-armor-repair" class="quick-armor-repair" type="button" title="Ogni pezzo finisce alla stessa percentuale di durabilità">🔧 Riparazione rapida armatura</button>
+            <button id="btn-quick-armor-repair" class="quick-armor-repair" type="button" title="Ripara la vita totale dell'armatura: il Master decide quanti punti tornano">🔧 Riparazione rapida armatura</button>
         </div>
     </div>
 
@@ -1807,11 +1807,10 @@
             "
         >
 
-        <!-- Danno all'armatura, separato dagli HP: pezzo dell'area mirata (o che ha parato) -->
+        <!-- Danno all'armatura, separato dagli HP: va alla riserva totale dell'armatura -->
         <div id="master-review-armor-row" class="master-review-armor-row">
-            <label>🛡️ Armatura colpita e suo danno</label>
+            <label>🛡️ Danno all'armatura <span id="master-review-armor-pool" class="master-review-armor-pool"></span></label>
             <div class="master-review-armor-inputs">
-                <select id="master-review-armor-slot"></select>
                 <input id="master-review-armor-damage" type="number" min="0" value="0">
             </div>
         </div>
@@ -1901,6 +1900,7 @@
     <script src="{{ asset('ui/attack_modifiers.js') }}"></script>
     <script src="{{ asset('ui/layout.js') }}"></script>
     <script src="{{ asset('ui/ranged.js') }}"></script>
+    <script src="{{ asset('ui/armor_repair.js') }}"></script>
     <script src="{{ asset('ui/vitals_bar.js') }}"></script>
     <script src="{{ asset('control.js') }}"></script>
     <script src="{{ asset('trinkets.js') }}"></script>

@@ -50,3 +50,6 @@ combat_aims = []
 
 # Ultima reazione con emoji di ogni socket (per non riempire la mappa di emoji)
 last_reaction_at = {}
+
+# Riparazioni rapide dell'armatura in attesa della decisione del Master (id -> richiesta)
+pending_armor_repairs = {}

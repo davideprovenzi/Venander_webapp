@@ -15,12 +15,14 @@ from venander.state import (
     combat_aims,
     combat_state,
     combat_threats,
+    pending_armor_repairs,
     pending_attacks,
     pending_combat_results,
     pending_exchanges,
     pending_explosions,
     pending_surface_prompts,
 )
+from venander.armor_repair import emit_armor_repairs
 from venander.threats import emit_threats
 from venander.trinkets import emit_explosions, emit_trinkets
 from venander.undo import emit_undo_status, undo_stack
@@ -46,6 +48,7 @@ def handle_undo_last_action():
         (pending_combat_results, snapshot["pending_results"]),
         (pending_surface_prompts, snapshot["surface_prompts"]),
         (pending_explosions, snapshot["explosions"]),
+        (pending_armor_repairs, snapshot.get("armor_repairs", {})),
         (pending_exchanges, snapshot["exchanges"]),
     ):
         live.clear()
@@ -96,6 +99,9 @@ def handle_undo_last_action():
         emit_to_masters("surface_prompt_closed", {"id": prompt_id})
     for prompt_id in set(pending_surface_prompts) - current_prompts:
         emit_to_masters("surface_prompt", pending_surface_prompts[prompt_id])
+
+    # Riparazioni dell'armatura in attesa: il Master rivede l'elenco ripristinato
+    emit_armor_repairs()
 
     socketio.emit("dice_result", {
         "name": "SISTEMA",

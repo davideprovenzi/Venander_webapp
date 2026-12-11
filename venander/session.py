@@ -2,6 +2,7 @@
 """
 from flask import request
 from flask_socketio import emit
+from venander.armor_repair import emit_armor_repairs
 from venander.compendium import load_compendio
 from venander.core import code_status, db, socketio
 from venander.forge import get_master_forge_library
@@ -67,6 +68,8 @@ def handle_register_session_role(data):
         # in attesa, glieli rimandiamo.
         for result in pending_combat_results.values():
             emit("master_pending_combat_result", result, to=request.sid)
+        # ...e le riparazioni dell'armatura che aspettano la sua decisione
+        emit_armor_repairs(to=request.sid)
 
     # Invia lo stato corretto solo alla prima registrazione o quando cambia ruolo.
     if previous_role != role:

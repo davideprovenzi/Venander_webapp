@@ -14,6 +14,7 @@ from venander.state import (
     combat_aims,
     combat_state,
     combat_threats,
+    pending_armor_repairs,
     pending_attacks,
     pending_combat_results,
     pending_exchanges,
@@ -42,6 +43,7 @@ def take_game_snapshot():
         "surface_prompts": copy.deepcopy(pending_surface_prompts),
         "exchanges": copy.deepcopy(pending_exchanges),
         "explosions": copy.deepcopy(pending_explosions),
+        "armor_repairs": copy.deepcopy(pending_armor_repairs),
         "trinkets": copy.deepcopy(WorldState.query.first().trinkets or []),
         "characters": {
             c.id: {field: copy.deepcopy(getattr(c, field)) for field in UNDO_CHAR_FIELDS}

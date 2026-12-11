@@ -363,11 +363,15 @@ AIM_AREAS = {
 }
 
 
+# Le mani portano armi, non armatura: la loro durabilità non entra nel totale
+HAND_SLOTS = ("mano_dx", "mano_sx")
+
+
 def armor_pieces(character):
     """Pezzi di armatura indossati con la loro durabilità (uno per oggetto, anche se occupa più slot)."""
     pieces, seen = [], set()
     for slot, item in ((character.stats or {}).get("equipped") or {}).items():
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or slot in HAND_SLOTS:
             continue
         group = item.get("equip_group_id") or slot
         current, maximum = get_equipment_hp(item)
@@ -378,25 +382,43 @@ def armor_pieces(character):
     return pieces
 
 
-def default_armor_slot(character, aim, reaction, def_limb):
-    """Pezzo proposto al Master: quello che copre l'area mirata, oppure quello che ha parato."""
-    worn = {piece["slot"] for piece in armor_pieces(character)}
-    equipped = (character.stats or {}).get("equipped") or {}
+# ==========================================
+# ARMATURA COME RISERVA UNICA
+# Per il Master conta solo il totale: la vita dell'armatura è la somma dei
+# pezzi indossati. Un colpo va per metà alla salute e per metà all'armatura
+# (il Master può cambiare i due valori). I pezzi restano salvati uno per uno,
+# così togliendone o mettendone uno il totale cambia di conseguenza; il danno
+# li lascia tutti alla stessa percentuale della loro durabilità massima.
+# ==========================================
 
-    if aim in AIM_AREAS:
-        for slot in AIM_AREAS[aim][1]:
-            item = equipped.get(slot)
-            if isinstance(item, dict):
-                # Un oggetto su più slot è registrato con il suo primo slot
-                group = item.get("equip_group_id")
-                match = next((p["slot"] for p in armor_pieces(character)
-                              if p["slot"] == slot or (group and equipped.get(p["slot"], {}).get("equip_group_id") == group)), None)
-                if match:
-                    return match
+def armor_pool(character):
+    """{"hp": rimasta, "max_hp": totale} dell'armatura indossata (0/0 se non ne ha)."""
+    pieces = armor_pieces(character) if character else []
+    return {"hp": sum(p["hp"] for p in pieces), "max_hp": sum(p["max_hp"] for p in pieces)}
 
-    if reaction == "Parata":
-        slot, _ = get_defense_equipment(character, def_limb)
-        if slot in worn:
-            return slot
 
-    return None
+def spread_armor_hp(pieces, total):
+    """Divide `total` tra i pezzi alla stessa percentuale; i punti avanzati ai resti più grandi."""
+    total_max = sum(p["max_hp"] for p in pieces)
+    if not total_max:
+        return {}
+    total = max(0, min(total, total_max))
+    exact = {p["slot"]: p["max_hp"] * total / total_max for p in pieces}
+    result = {slot: int(value) for slot, value in exact.items()}
+    leftover = total - sum(result.values())
+    for slot in sorted(exact, key=lambda s: exact[s] - result[s], reverse=True)[:leftover]:
+        result[slot] += 1
+    return result
+
+
+def damage_armor(character, damage):
+    """Toglie fino a `damage` punti alla riserva. Restituisce (tolti davvero, riserva dopo)."""
+    pieces = armor_pieces(character)
+    current = sum(p["hp"] for p in pieces)
+    taken = max(0, min(int(damage or 0), current))
+    if taken:
+        target = spread_armor_hp(pieces, current - taken)
+        for piece in pieces:
+            if target.get(piece["slot"], piece["hp"]) != piece["hp"]:
+                set_equipment_current_hp(character, piece["slot"], target[piece["slot"]])
+    return taken, armor_pool(character)

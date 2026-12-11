@@ -745,7 +745,7 @@ document.getElementById('btn-execute-table-action')?.addEventListener('click', (
         return;
     }
 
-    // Riparazione rapida armatura: ha il suo evento (ridistribuisce la durabilità)
+    // Riparazione rapida armatura: ha il suo evento (il Master decide quanti punti tornano)
     if (entry.special === 'armor_repair') {
         socket.emit('quick_armor_repair', { char_id: actorId, limb_shares: shares });
         return;

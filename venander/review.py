@@ -8,7 +8,7 @@ import random
 import re
 import uuid
 from venander.core import db
-from venander.equipment import AIM_AREAS, armor_pieces, default_armor_slot
+from venander.equipment import AIM_AREAS, armor_pool
 from venander.hexes import hex_key, hex_line
 from venander.models import CombatModifier, WorldState
 from venander.serialization import emit_to_masters
@@ -137,10 +137,10 @@ def build_pending_result(attack, attacker, defender, reaction, reaction_label, d
         "source_slot": attack.get("source_slot"),
         "aim": attack.get("aim"),
         "aim_label": AIM_AREAS[attack["aim"]][0] if attack.get("aim") in AIM_AREAS else None,
-        "armor_pieces": armor_pieces(defender),
+        # Armatura come riserva unica: il Master vede solo il totale
+        "armor": armor_pool(defender),
         "modifiers": detect_attack_situations(attacker, defender, attack.get("aim")),
         "custom_modifiers": saved_custom_modifiers(),
-        "armor_slot": default_armor_slot(defender, attack.get("aim"), reaction, def_limb_key),
         "unaimed": bool(luck_roll),
         "luck_roll": luck_roll
     }

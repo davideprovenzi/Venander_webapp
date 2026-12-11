@@ -399,11 +399,12 @@ socket.on('explosion_marks', (data) => {
     let explosions = [];
     const edits = {};   // valori già toccati dal Master: non si perdono agli aggiornamenti
 
-    function splitRow(rowEl, piece) {
+    // Stessa regola della revisione degli attacchi: metà salute, metà armatura (splitArmorDamage)
+    function splitRow(rowEl, armorPool) {
         const total = Math.max(0, parseInt(rowEl.querySelector('.xr-total').value) || 0);
-        const armor = piece ? Math.min(Math.floor(total / 2), Math.max(0, piece.hp)) : 0;
-        rowEl.querySelector('.xr-armor').value = armor;
-        rowEl.querySelector('.xr-hp').value = total - armor;
+        const split = splitArmorDamage(total, armorPool);
+        rowEl.querySelector('.xr-armor').value = split.armor;
+        rowEl.querySelector('.xr-hp').value = split.hp;
     }
 
     function render() {
@@ -479,32 +480,24 @@ socket.on('explosion_marks', (data) => {
                 fields.innerHTML =
                     `<label>Totale <input type="number" min="0" class="xr-total" value="${saved.total ?? row.damage}"></label>` +
                     `<label>❤️ <input type="number" min="0" class="xr-hp"></label>` +
-                    `<label>🛡️ <select class="xr-slot"></select> <input type="number" min="0" class="xr-armor"></label>`;
+                    `<label title="Armatura (${row.armor?.hp ?? 0}/${row.armor?.max_hp ?? 0})">🛡️ <input type="number" min="0" class="xr-armor"></label>`;
                 el.appendChild(fields);
 
-                const slotSelect = fields.querySelector('.xr-slot');
-                slotSelect.add(new Option('Nessuna armatura', ''));
-                (row.armor_pieces || []).forEach(p => slotSelect.add(new Option(`${p.name} (${p.hp}/${p.max_hp})`, p.slot)));
-                slotSelect.value = saved.slot ?? (row.armor_slot || '');
-
-                const pieceOf = () => (row.armor_pieces || []).find(p => p.slot === slotSelect.value);
                 if (saved.hp !== undefined) {
                     fields.querySelector('.xr-hp').value = saved.hp;
                     fields.querySelector('.xr-armor').value = saved.armor;
                 } else {
-                    splitRow(el, pieceOf());
+                    splitRow(el, row.armor);
                 }
 
                 const remember = () => {
                     edits[key] = {
                         total: fields.querySelector('.xr-total').value,
                         hp: fields.querySelector('.xr-hp').value,
-                        armor: fields.querySelector('.xr-armor').value,
-                        slot: slotSelect.value
+                        armor: fields.querySelector('.xr-armor').value
                     };
                 };
-                fields.querySelector('.xr-total').addEventListener('input', () => { splitRow(el, pieceOf()); remember(); });
-                slotSelect.addEventListener('change', () => { splitRow(el, pieceOf()); remember(); });
+                fields.querySelector('.xr-total').addEventListener('input', () => { splitRow(el, row.armor); remember(); });
                 fields.querySelector('.xr-hp').addEventListener('input', remember);
                 fields.querySelector('.xr-armor').addEventListener('input', remember);
 
@@ -530,7 +523,6 @@ socket.on('explosion_marks', (data) => {
                 const rows = [...table.querySelectorAll('.xr-row')].map(el => ({
                     char_id: Number(el.dataset.charId),
                     damage: parseInt(el.querySelector('.xr-hp').value) || 0,
-                    armor_slot: el.querySelector('.xr-slot').value || null,
                     armor_damage: parseInt(el.querySelector('.xr-armor').value) || 0
                 }));
                 socket.emit('apply_explosion', { explosion_id: explosion.id, rows });

@@ -29,6 +29,24 @@ function vitalsMeter(icon, title, current, max, color) {
         </div>`;
 }
 
+// Armatura come riserva unica: somma della durabilità dei pezzi indossati
+// (le mani portano armi, non contano). Come armor_pool in venander/equipment.py.
+function vitalsArmorPool(char) {
+    const seen = new Set();
+    let hp = 0, max = 0;
+    Object.entries(char.stats?.equipped || {}).forEach(([slot, item]) => {
+        if (!item || typeof item !== 'object' || slot === 'mano_dx' || slot === 'mano_sx') return;
+        const group = item.equip_group_id || slot;
+        if (seen.has(group)) return;
+        seen.add(group);
+        const itemMax = Number(item.durability_max ?? getEquippedCompendiumItem(item)?.equipment?.hp ?? 0) || 0;
+        if (itemMax <= 0) return;
+        max += itemMax;
+        hp += Number(item.durability_current ?? itemMax) || 0;
+    });
+    return { hp, max };
+}
+
 // Caratteristiche numeriche (niente equipaggiamento, gadget o testi come "Tipo" degli NPC)
 function vitalsStatKeys(char) {
     return Object.entries(char.stats || {})
@@ -51,7 +69,8 @@ function renderVitalsBar() {
     const stats = vitalsStatKeys(char);
     const signature = JSON.stringify([
         char.id, char.name, char.hp_current, char.hp_max, char.stamina_current, char.stamina_max,
-        char.conc_current, char.conc_max, char.pa_stats, stats.map(key => char.stats[key]), emojiPanelOpen
+        char.conc_current, char.conc_max, char.pa_stats, stats.map(key => char.stats[key]), emojiPanelOpen,
+        vitalsArmorPool(char)
     ]);
     bar.style.display = 'block';
     if (bar.dataset.signature === signature) return;
@@ -79,6 +98,7 @@ function renderVitalsBar() {
             ${vitalsMeter('❤️', 'Salute', char.hp_current, char.hp_max, '#e74c3c')}
             ${vitalsMeter('⚡', 'Stamina', char.stamina_current, char.stamina_max, '#f39c12')}
             ${vitalsMeter('🧠', 'Concentrazione', char.conc_current, char.conc_max, '#3498db')}
+            ${(() => { const armor = vitalsArmorPool(char); return armor.max > 0 ? vitalsMeter('🛡️', 'Armatura (totale dei pezzi)', armor.hp, armor.max, '#95a5a6') : ''; })()}
         </div>
         <div class="vitals-bar-pa">${paChips}</div>`;
 }

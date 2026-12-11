@@ -13,7 +13,7 @@ from venander.ammo import ammo_qty
 from venander.combat import in_combat_turn_order, is_players_turn, spend_arms, spend_limb_frames
 from venander.compendium import char_owned_items, get_action_speed_rule, get_compendium_item
 from venander.core import db, socketio
-from venander.equipment import armor_pieces, set_equipment_current_hp
+from venander.equipment import armor_pool, damage_armor
 from venander.hexes import hex_distance, hex_key, hex_line
 from venander.models import Character, WorldState
 from venander.permissions import controls_character, emit_combat_error, is_master_request
@@ -275,10 +275,7 @@ def emit_explosions():
         rows = []
         for target in explosion["targets"].values():
             char = db.session.get(Character, target["char_id"])
-            pieces = armor_pieces(char) if char else []
-            torso = next((p["slot"] for p in pieces if p["slot"] in ("petto", "schiena")), None)
-            sturdiest = max(pieces, key=lambda p: p["hp"])["slot"] if pieces else None
-            rows.append({**target, "role": char.role if char else "", "armor_pieces": pieces, "armor_slot": torso or sturdiest})
+            rows.append({**target, "role": char.role if char else "", "armor": armor_pool(char)})
         data.append({"id": explosion["id"], "owner_name": explosion["owner_name"], "rows": rows})
     emit_to_masters("explosions_update", data)
 
@@ -435,12 +432,11 @@ def handle_apply_explosion(data):
         char.hp_current = max(0, char.hp_current - damage)
         text_line = f"<b>{html.escape(char.name)}</b> -{damage} HP"
 
-        piece = next((p for p in armor_pieces(char) if p["slot"] == row.get("armor_slot")), None)
-        if piece and armor_damage and piece["hp"] > 0:
-            taken = min(armor_damage, piece["hp"])
-            set_equipment_current_hp(char, piece["slot"], piece["hp"] - taken)
-            float_text(char, f"🛡️ -{taken}", "info")
-            text_line += f" · 🛡️ {html.escape(str(piece['name']))} -{taken}"
+        if armor_damage:
+            taken, pool = damage_armor(char, armor_damage)
+            if taken:
+                float_text(char, f"🛡️ -{taken}", "info")
+                text_line += f" · 🛡️ Armatura -{taken} ({pool['hp']}/{pool['max_hp']})"
         lines.append(text_line)
 
     db.session.commit()

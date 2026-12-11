@@ -397,9 +397,3 @@ window.addEventListener('keydown', (event) => {
 })();
 
 
-// Riparazione rapida dal pannello armatura (gratis fuori dal combattimento)
-document.getElementById('btn-quick-armor-repair')?.addEventListener('click', () => {
-    const charId = parseInt(document.getElementById('equipped-panel')?.dataset.charId);
-    if (!charId) return;
-    socket.emit('quick_armor_repair', { char_id: charId });
-});

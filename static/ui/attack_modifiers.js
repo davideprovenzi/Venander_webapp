@@ -137,20 +137,23 @@ function syncReviewOutcome() {
     splitReviewDamage();
 }
 
-// Metà del danno all'armatura che copre il colpo (il punto dispari al personaggio),
-// fino a quanta durabilità le resta; senza armatura tutto al personaggio
+// Metà del danno alla salute e metà all'armatura (il punto dispari alla salute),
+// fino a quanta armatura resta; senza armatura tutto alla salute.
+// Il Master può poi cambiare i due valori a mano.
+function splitArmorDamage(total, armor) {
+    const armorShare = armor && armor.hp > 0 ? Math.min(Math.floor(total / 2), armor.hp) : 0;
+    return { armor: armorShare, hp: total - armorShare };
+}
+
 function splitReviewDamage() {
     const total = Math.max(0, parseInt(document.getElementById('master-review-total').value) || 0);
-    const slot = document.getElementById('master-review-armor-slot').value;
-    const piece = (pendingMasterCombatResult?.armor_pieces || []).find(p => p.slot === slot);
-    const armorShare = piece ? Math.min(Math.floor(total / 2), Math.max(0, piece.hp)) : 0;
+    const armorShare = splitArmorDamage(total, pendingMasterCombatResult?.armor).armor;
 
     document.getElementById('master-review-armor-damage').value = armorShare;
     document.getElementById('master-review-damage').value = total - armorShare;
 }
 
 document.getElementById('master-review-total')?.addEventListener('input', splitReviewDamage);
-document.getElementById('master-review-armor-slot')?.addEventListener('change', splitReviewDamage);
 
 document.getElementById('master-review-outcome')?.addEventListener('change', syncReviewOutcome);
 
@@ -249,9 +252,6 @@ document.getElementById(
                 // Bonus/malus applicati: il server li ricorda per la prossima volta
                 modifiers:
                     reviewModifiers.map(({ key, label, value, applied }) => ({ key, label, value, applied })),
-
-                armor_slot:
-                    document.getElementById('master-review-armor-slot').value || null,
 
                 armor_damage:
                     parseInt(document.getElementById('master-review-armor-damage').value) || 0
